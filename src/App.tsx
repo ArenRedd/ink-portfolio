@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { ArrowUpRight, X, ExternalLink, ArrowUp, Flashlight, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUpRight, X, ExternalLink, Flashlight, Volume2, VolumeX } from 'lucide-react';
 import {
   ME,
   SKILLS,
@@ -29,7 +29,7 @@ import { ProjectThumbnail } from './components/ProjectThumbnails';
 import { PROJECT_DIAGRAMS } from './data/diagrams';
 import { ArchitectureSketchDialog } from './components/ArchitectureSketchDialog';
 import { MarginNote } from './components/MarginNote';
-import { Guestbook } from './components/Guestbook';
+import { SiteFooter } from './components/SiteFooter';
 import { PenScratchAudio } from './lib/penAudio';
 import { UvSecret } from './components/UvSecret';
 
@@ -2180,16 +2180,6 @@ export default function App() {
             className="hidden xl:block absolute -right-36 top-60 w-32 text-right"
           />
         </section>
-
-        {/* ================= GUESTBOOK (Phase 5) ================= */}
-        <Guestbook
-          inkColor={currentInk.hex}
-          inkName={currentInk.name}
-          reducedMotion={reducedMotion}
-          onLayoutChange={() => {
-            window.setTimeout(() => rebuildTimeline(), 80);
-          }}
-        />
       </main>
 
       {/* Pressed crimson wax seal (lands with tactile bounce once heart finishes) */}
@@ -2215,20 +2205,7 @@ export default function App() {
       )}
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-[#16161a]/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-7 text-xs text-[#6c675d]">
-          <span>
-            © {ME.fullName} · written by hand
-          </span>
-          <a
-            href="#top"
-            className="inline-flex items-center gap-1 hover:text-[#16161a] transition-colors"
-          >
-            scroll back up, the pen rewinds
-            <ArrowUp className="h-3.5 w-3.5" />
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
 
       {/* Project Detail Lightbox Modal */}
       {selectedProject && (

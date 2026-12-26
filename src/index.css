@@ -128,3 +128,205 @@
     animation: none;
   }
 }
+
+/* ================= MINIMAL LANDSCAPE FOOTER ================= */
+:root {
+  --hg-ink: #14233C;
+  --hg-cream: #F4F1EB;
+  --hg-max: 1440px;
+}
+
+.site-footer {
+  position: relative;
+  z-index: 30;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: min(88svh, 820px);
+  overflow: hidden;
+  background-color: var(--hg-cream);
+  color: var(--hg-ink);
+  font-family: "Poppins", "Helvetica Neue", Arial, sans-serif;
+  padding:
+    clamp(3.25rem, 9vh, 6rem)
+    max(clamp(1.25rem, 4vw, 4.5rem), env(safe-area-inset-right))
+    max(clamp(1.5rem, 3vh, 2.75rem), env(safe-area-inset-bottom))
+    max(clamp(1.25rem, 4vw, 4.5rem), env(safe-area-inset-left));
+}
+
+.footer-media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.footer-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
+  animation: hg-fade-in 1.35s ease both;
+}
+
+.footer-inner {
+  position: relative;
+  width: 100%;
+  max-width: var(--hg-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 2.4vw, 2.5rem);
+}
+
+.footer-link-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--hg-ink);
+  font-size: clamp(0.95rem, 0.45vw + 0.85rem, 1.08rem);
+  font-weight: 500;
+  text-decoration: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  animation: hg-rise-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.footer-link-item:nth-child(1) { animation-delay: 0.08s; }
+.footer-link-item:nth-child(2) { animation-delay: 0.16s; }
+.footer-link-item:nth-child(3) { animation-delay: 0.24s; }
+
+.footer-link-item svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.footer-link-item:hover {
+  opacity: 0.65;
+  transform: translateY(-2px);
+}
+
+@keyframes hg-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hg-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 1100px) {
+  .site-footer {
+    height: auto;
+    min-height: 0;
+    padding-top: clamp(2.5rem, 6vh, 4rem);
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+  .footer-inner {
+    order: 0;
+    padding-right: max(clamp(1.25rem, 4vw, 4.5rem), env(safe-area-inset-right));
+    padding-left: max(clamp(1.25rem, 4vw, 4.5rem), env(safe-area-inset-left));
+    padding-bottom: clamp(1.25rem, 3vh, 2rem);
+  }
+  .footer-media {
+    position: relative;
+    inset: auto;
+    order: 1;
+    flex-shrink: 0;
+    width: 100%;
+    height: auto;
+    margin-top: auto;
+    z-index: 0;
+  }
+  .footer-bg {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    transform: none;
+    display: block;
+  }
+  .footer-media::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: clamp(48px, 14vw, 110px);
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+      to bottom,
+      #F4F1EB 0%,
+      rgba(244, 241, 235, 0.65) 38%,
+      rgba(244, 241, 235, 0) 100%
+    );
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-links {
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .footer-link-item {
+    padding: 0.25rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-bg {
+    display: none;
+    animation: none;
+  }
+  .site-footer {
+    background-color: var(--hg-cream);
+    background-image: url("/footer/footer-landscape-poster.png");
+    background-position: center bottom;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  .footer-media::after {
+    content: none;
+  }
+  .footer-link-item {
+    animation: none;
+  }
+  .footer-link-item:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 1100px) {
+  .site-footer {
+    background-size: 100% auto;
+    padding-bottom: 52%;
+  }
+}
+
+
