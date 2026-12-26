@@ -1,0 +1,33 @@
+{
+  "pen": {
+    "width": 847,
+    "height": 855,
+    "nibX": 7.3,
+    "nibY": 847.9,
+    "nibNormX": 0.0086,
+    "nibNormY": 0.9917,
+    "axisAngleDeg": 44.6,
+    "tailX": 825,
+    "tailY": 18
+  },
+  "cap": {
+    "width": 600,
+    "height": 567
+  },
+  "bottle": {
+    "width": 531,
+    "height": 600,
+    "mouthCx": 267.5,
+    "mouthCy": 144.0,
+    "mouthRx": 105.5,
+    "mouthRy": 52.0,
+    "mouthNormCx": 0.5038,
+    "mouthNormCy": 0.24,
+    "mouthNormRx": 0.1987,
+    "mouthNormRy": 0.0867
+  },
+  "seal": {
+    "width": 292,
+    "height": 300
+  }
+}
