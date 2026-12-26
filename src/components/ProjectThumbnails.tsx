@@ -149,43 +149,6 @@ export const ProjectThumbnail: React.FC<ThumbnailProps> = ({ projectId, interact
         </div>
       );
 
-    case 'incubahub':
-      return (
-        <div className="flex h-full w-full flex-col bg-[#f4f1ea] overflow-hidden select-none">
-          <ChromeBar url="incubahub.incubahub.workers.dev" bg="#e8e2d5" />
-          <div className="flex flex-1 flex-col gap-2.5 p-3.5">
-            <div className="flex items-center justify-between">
-              <div className="font-serif text-sm font-normal text-[#14233C]">Council Control Room</div>
-              <span className="font-mono text-[8px] text-[#1f6f54]">3 queued</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2 flex-1">
-              {[
-                { col: 'Draft', accent: '#6c675d', bars: ['85%', '65%'] },
-                { col: 'Review', accent: '#d49a3a', bars: ['90%', '72%'] },
-                { col: 'Scheduled', accent: '#1f6f54', bars: ['80%', '55%'] },
-              ].map((lane) => (
-                <div
-                  key={lane.col}
-                  className="rounded-md border border-[#14233C]/10 bg-white/90 p-2 flex flex-col gap-1.5"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lane.accent }} />
-                    <span className="text-[8px] font-semibold text-[#14233C]/80">{lane.col}</span>
-                  </div>
-                  <div className="rounded bg-[#f6f2e9] p-1.5 space-y-1">
-                    <div className="h-1.5 rounded bg-[#14233C]/50" style={{ width: lane.bars[0] }} />
-                    <div className="h-1 rounded bg-[#14233C]/20" style={{ width: lane.bars[1] }} />
-                  </div>
-                  <div className="rounded bg-[#f6f2e9] p-1.5 space-y-1 mt-auto">
-                    <div className="h-1.5 rounded bg-[#14233C]/35" style={{ width: '75%' }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      );
-
     case 'soc-lab':
       return (
         <div className="flex h-full w-full flex-col bg-[#1b222c] text-[#f6f2e9] overflow-hidden select-none">

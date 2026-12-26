@@ -338,8 +338,8 @@ export function buildThreadPath(
   // and curve gently in through the blank gap to meet `to` without crossing content.
   if (typeof marginX === 'number') {
     const gutterX = clampX(marginX);
-    const outY = from.y + Math.min(54, Math.max(20, dy * 0.14));
-    const inY = to.y - Math.min(48, Math.max(20, dy * 0.14));
+    const outY = from.y + Math.min(18, Math.max(8, dy * 0.06));
+    const inY = to.y - Math.min(30, Math.max(12, dy * 0.09));
     const midY = (outY + inY) * 0.5;
     const sway = (hashSeed(seed) > 0.5 ? 1 : -1) * (pageWidth < 640 ? 6 : 12);
 

@@ -22,6 +22,8 @@ export interface ProjectItem {
   demo: boolean;
   tiltDeg: number;
   summary: string;
+  thumbnail?: string;
+  thumbnailAlt?: string;
 }
 
 export const PROPS_ASSETS = {
@@ -162,6 +164,9 @@ export const WORK: ProjectItem[] = [
     tiltDeg: -1.6,
     summary:
       'Ensemble scoring pipeline combining Isolation Forest, Random Forest, and gradient boosting to classify anomalous HTTP requests with low false positives.',
+    thumbnail: '/assets/aistudio/Three_Filters_Shield_Streaming_Web_Traffic-1_0b14cb61.png',
+    thumbnailAlt:
+      'Hand-drawn ink diagram of three parallel filters separating suspicious red web traffic from normal traffic before reaching a shield',
   },
   {
     id: 'web-summarizer',
@@ -176,20 +181,8 @@ export const WORK: ProjectItem[] = [
       'Clean web application at summarize.anandram.me that extracts readable content and condenses long articles into crisp key takeaways.',
   },
   {
-    id: 'incubahub',
-    index: '03',
-    name: 'IncubaHub — AI Council Control Room',
-    line: 'An AI-powered workspace for college innovation councils to create, approve, and schedule social content.',
-    link: 'https://incubahub.incubahub.workers.dev/',
-    linkLabel: 'Live website',
-    demo: false,
-    tiltDeg: -0.6,
-    summary:
-      'Edge-deployed control room on Cloudflare Workers coordinating drafts, approvals, and publishing schedules for student innovation teams.',
-  },
-  {
     id: 'soc-lab',
-    index: '04',
+    index: '03',
     name: 'SOC Automation Lab',
     line: 'A security operations lab that connects threat detection, automated response, and incident management.',
     link: 'https://github.com/ArenRedd',
@@ -198,10 +191,13 @@ export const WORK: ProjectItem[] = [
     tiltDeg: 1.1,
     summary:
       'Hands-on SOC pipeline linking alert ingestion, automated enrichment playbooks, containment actions, and ticket escalation.',
+    thumbnail: '/assets/aistudio/Clockwise_security_symbol_loop_c2ef8cec.png',
+    thumbnailAlt:
+      'Hand-drawn ink cycle showing a red alert signal flowing through a magnifying glass, automation gear, shield, and incident ticket',
   },
   {
     id: 'k3s-platform',
-    index: '05',
+    index: '04',
     name: 'K3s AI Agent Platform',
     line: 'A private, ten-node Kubernetes cluster built to run and monitor autonomous AI agents securely.',
     link: 'https://github.com/ArenRedd',
@@ -210,10 +206,13 @@ export const WORK: ProjectItem[] = [
     tiltDeg: -1.4,
     summary:
       'Hardened ten-node K3s cluster with isolated namespaces, RBAC policies, resource quotas, and live observability across agent workloads.',
+    thumbnail: '/assets/aistudio/Ten_linked_robot_servers_under_lock-5_0532ad50.png',
+    thumbnailAlt:
+      'Hand-drawn ink illustration of ten linked robot server nodes inside a protective circle guarded by a red padlock',
   },
   {
     id: 'tor-unveil',
-    index: '06',
+    index: '05',
     name: 'TOR-UNVEIL',
     line: 'A cybersecurity research platform exploring network forensics and anonymity within Tor networks.',
     link: 'https://github.com/ArenRedd',
@@ -222,10 +221,13 @@ export const WORK: ProjectItem[] = [
     tiltDeg: 0.9,
     summary:
       'Research tool mapping relay circuits, traffic correlation patterns, and timing metadata for educational network forensics.',
+    thumbnail: '/assets/aistudio/Layered_Onion__Red-Tracked_Path-7_89f846dc.png',
+    thumbnailAlt:
+      'Hand-drawn ink illustration of a layered onion inspected with a magnifying glass revealing a red-tracked network path through relay nodes',
   },
   {
     id: 'aws-ir',
-    index: '07',
+    index: '06',
     name: 'AWS Security Incident Response Automation',
     line: 'An automated AWS security workflow that responds to threats, contains incidents, and alerts teams.',
     link: 'https://github.com/ArenRedd',
@@ -234,10 +236,13 @@ export const WORK: ProjectItem[] = [
     tiltDeg: -0.8,
     summary:
       'Event-driven response stack using GuardDuty, EventBridge, and Lambda to isolate compromised resources and notify responders within seconds.',
+    thumbnail: '/assets/aistudio/Red_bell_triggers_gear_and_alerts-4_529571f7.png',
+    thumbnailAlt:
+      'Hand-drawn ink workflow of a ringing red alert bell triggering an automation gear that isolates a server stack and sends an email notification',
   },
   {
     id: 'blue-green',
-    index: '08',
+    index: '07',
     name: 'Advanced Blue-Green Deployments',
     line: 'A deployment pipeline designed for uninterrupted releases with automatic rollback on AWS.',
     link: 'https://github.com/ArenRedd',
@@ -246,10 +251,13 @@ export const WORK: ProjectItem[] = [
     tiltDeg: 1.5,
     summary:
       'Zero-downtime AWS delivery pipeline with weighted traffic shifting, synthetic health gates, and automatic fallback to the last healthy revision.',
+    thumbnail: '/assets/aistudio/Parallel_Servers_with_Rollback_Arrow-6_6dd40f03.png',
+    thumbnailAlt:
+      'Hand-drawn ink diagram of two parallel server stacks linked by a central switch with a curved red rollback arrow returning to the previous stack',
   },
   {
     id: 'enterprise-net',
-    index: '09',
+    index: '08',
     name: 'Enterprise Secure Network Architecture',
     line: 'A multi-layer enterprise network designed for security, redundancy, and reliable connectivity.',
     link: 'https://github.com/ArenRedd',
@@ -258,5 +266,8 @@ export const WORK: ProjectItem[] = [
     tiltDeg: -1.1,
     summary:
       'Segmented blueprint spanning edge inspection, redundant DMZ gateways, VLAN-isolated core switching, and least-privilege internal zones.',
+    thumbnail: '/assets/aistudio/Layered_network_with_red_firewall-8_6e5f7561.png',
+    thumbnailAlt:
+      'Hand-drawn ink hierarchy showing a red brick firewall feeding redundant dual routers, cross-linked switches, and six endpoint computers',
   },
 ];

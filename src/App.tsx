@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { ArrowUpRight, X, ExternalLink, ArrowUp } from 'lucide-react';
+import { ArrowUpRight, X, ExternalLink, ArrowUp, Flashlight, Volume2, VolumeX } from 'lucide-react';
 import {
   ME,
   SKILLS,
@@ -26,6 +26,12 @@ import {
 import { STEP_ICON_PATHS } from './components/InkIcons';
 import { WrittenHeading } from './components/WrittenHeading';
 import { ProjectThumbnail } from './components/ProjectThumbnails';
+import { PROJECT_DIAGRAMS } from './data/diagrams';
+import { ArchitectureSketchDialog } from './components/ArchitectureSketchDialog';
+import { MarginNote } from './components/MarginNote';
+import { Guestbook } from './components/Guestbook';
+import { PenScratchAudio } from './lib/penAudio';
+import { UvSecret } from './components/UvSecret';
 
 interface SvgInkPiece {
   id: string;
@@ -109,6 +115,12 @@ export default function App() {
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [sketchProjectId, setSketchProjectId] = useState<string | null>(null);
+  const sketchTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [uvActive, setUvActive] = useState(false);
+  const [uvPos, setUvPos] = useState<{ x: number; y: number }>({ x: -300, y: -300 });
+  const [soundOn, setSoundOn] = useState(false);
+  const penAudioRef = useRef<PenScratchAudio | null>(null);
   const [bottleRippleKey, setBottleRippleKey] = useState(0);
   const [dropletKey, setDropletKey] = useState(0);
   const [waxLanded, setWaxLanded] = useState(false);
@@ -130,6 +142,8 @@ export default function App() {
   const stepNumRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const stepIconRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const aboutContentRef = useRef<HTMLDivElement | null>(null);
+  const contactContentRef = useRef<HTMLDivElement | null>(null);
   const charMapRef = useRef<Map<string, HTMLSpanElement>>(new Map());
 
   // Dynamic animation state refs (no React re-renders per frame!)
@@ -146,6 +160,8 @@ export default function App() {
   const penTiltRef = useRef<number>(0);
   const penVisibleRef = useRef<boolean>(true);
   const lastPenDocXRef = useRef<number>(1400);
+  const lastPenDocYRef = useRef<number>(220);
+  const lastAudioTimeRef = useRef<number>(0);
 
   // Intro state refs
   const introStartRef = useRef<number>(0);
@@ -343,14 +359,14 @@ export default function App() {
     const page = pageRef.current;
     if (!svg || !page) return;
 
-    // Collapse SVG height first so it never inflates page.scrollHeight (removes blank tail after footer)
+    // Collapse SVG height first so it never inflates page height (removes blank tail after footer)
     svg.style.width = '0px';
     svg.style.height = '0px';
     svg.setAttribute('width', '0');
     svg.setAttribute('height', '0');
 
-    const docW = Math.max(document.documentElement.clientWidth, page.scrollWidth);
-    const docH = Math.max(page.scrollHeight, document.documentElement.scrollHeight);
+    const docW = Math.max(document.documentElement.clientWidth, page.clientWidth);
+    const docH = Math.ceil(page.getBoundingClientRect().height);
     setDocSize({ w: docW, h: docH });
     svg.setAttribute('viewBox', `0 0 ${docW} ${docH}`);
     svg.setAttribute('width', String(docW));
@@ -398,6 +414,7 @@ export default function App() {
       path.setAttribute('stroke-linecap', 'round');
       path.setAttribute('stroke-linejoin', 'round');
       path.style.visibility = 'hidden';
+      path.style.opacity = '0';
       svg.appendChild(path);
 
       let length = 0;
@@ -424,19 +441,22 @@ export default function App() {
 
       // Short, responsive budgets so every piece finishes by ~75% viewport height with zero lag buildup
       const budget = isThread
-        ? Math.max(20, downDist * 0.72)
-        : Math.min(64, Math.max(10, length * 0.04 + downDist * 0.28));
+        ? Math.max(20, downDist * 0.68)
+        : id.startsWith('tick-')
+        ? 18
+        : Math.min(54, Math.max(10, length * 0.035 + downDist * 0.25));
 
       // Anchor vEnd <= endY so finished strokes never trail below the 75% viewport line
       const idealStart = Math.max(0, startY - 40);
-      let vStart = Math.max(vCursor, idealStart);
+      let vStart = id.startsWith('tick-') ? Math.max(0, startY - 24) : Math.max(vCursor, idealStart);
       let vEnd = vStart + budget;
       if (vEnd > endY && endY > 0) {
         const shift = vEnd - endY;
-        vStart = Math.max(vCursor, vStart - shift);
+        vStart = Math.max(id.startsWith('tick-') ? 0 : vCursor, vStart - shift);
         vEnd = Math.min(Math.max(vStart + 8, endY), vStart + budget);
       }
-      vCursor = vEnd;
+      if (!id.startsWith('tick-')) vCursor = vEnd;
+      else vCursor = Math.max(vCursor, vEnd);
 
       pieces.push({
         id,
@@ -1043,6 +1063,7 @@ export default function App() {
               if (prog <= 0.001) {
                 if (p.lastProgress > 0) p.color = null;
                 p.pathEl.style.visibility = 'hidden';
+                p.pathEl.style.opacity = '0';
                 p.pathEl.style.strokeDashoffset = `${p.length.toFixed(2)}`;
                 p.lastProgress = 0;
                 if (p.id.startsWith('tick-')) {
@@ -1063,6 +1084,7 @@ export default function App() {
                 p.pathEl.setAttribute('stroke', p.color);
               }
               p.pathEl.style.visibility = 'visible';
+              p.pathEl.style.opacity = '1';
               p.pathEl.style.strokeDashoffset = `${(p.length * (1 - prog)).toFixed(2)}`;
               p.lastProgress = prog;
 
@@ -1193,10 +1215,22 @@ export default function App() {
         cur.y += (tgt.y - cur.y) * 0.55;
 
         const vx = cur.x - lastPenDocXRef.current;
+        const vy = cur.y - lastPenDocYRef.current;
         lastPenDocXRef.current = cur.x;
+        lastPenDocYRef.current = cur.y;
         const targetTilt = Math.max(-9, Math.min(9, vx * 0.42));
         penTiltRef.current += (targetTilt - penTiltRef.current) * 0.3;
         penLiftRef.current += (penLiftTargetRef.current - penLiftRef.current) * 0.25;
+
+        const dtSec = lastAudioTimeRef.current > 0 ? Math.max(0.008, (now - lastAudioTimeRef.current) / 1000) : 0.016;
+        lastAudioTimeRef.current = now;
+        const speedPxPerSec = Math.hypot(vx, vy) / dtSec;
+        const isWritingNow =
+          !reducedMotion &&
+          penVisibleRef.current &&
+          penLiftRef.current <= 0.2 &&
+          penLiftTargetRef.current <= 0.2;
+        penAudioRef.current?.update(speedPxPerSec, isWritingNow);
 
         applyPenTransform(cur.x, cur.y, penLiftRef.current, penTiltRef.current, penVisibleRef.current);
 
@@ -1211,8 +1245,34 @@ export default function App() {
     return () => {
       mounted = false;
       cancelAnimationFrame(rafId);
+      penAudioRef.current?.silenceImmediate();
     };
   }, [rebuildTimeline, renderHeroWord, applyPenTransform, finishIntroInstantly, reducedMotion]);
+
+  // Phase 6: Initialize and dispose Web Audio pen scratch synth (off by default)
+  useEffect(() => {
+    const audio = new PenScratchAudio();
+    penAudioRef.current = audio;
+    return () => {
+      audio.dispose();
+      penAudioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      penAudioRef.current?.setEnabled(false);
+      setSoundOn(false);
+    }
+  }, [reducedMotion]);
+
+  const toggleSound = useCallback(() => {
+    setSoundOn((prev) => {
+      const next = !prev;
+      const ok = penAudioRef.current?.setEnabled(next) ?? false;
+      return next && ok;
+    });
+  }, []);
 
   // Sequential fade-in of nav, headline, subline, buttons, hint after intro completes
   useEffect(() => {
@@ -1388,15 +1448,38 @@ export default function App() {
     };
   };
 
-  // ESC closes project lightbox
+  // ESC closes project lightbox and switches off UV torch
   useEffect(() => {
-    if (!selectedProject) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedProject(null);
+      if (e.key === 'Escape') {
+        if (selectedProject) setSelectedProject(null);
+        if (uvActive) setUvActive(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedProject]);
+  }, [selectedProject, uvActive]);
+
+  // UV torch tracks mouse or touch finger across the page
+  useEffect(() => {
+    if (!uvActive) return;
+
+    const updateCoords = (clientX: number, clientY: number) => {
+      setUvPos({ x: clientX, y: clientY });
+    };
+
+    const onPointerMove = (e: PointerEvent) => updateCoords(e.clientX, e.clientY);
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches[0]) updateCoords(e.touches[0].clientX, e.touches[0].clientY);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('touchmove', onTouchMove);
+    };
+  }, [uvActive]);
 
   return (
     <div ref={pageRef} className="relative min-h-screen w-full overflow-x-clip">
@@ -1459,13 +1542,32 @@ export default function App() {
             </a>
           </nav>
 
-          <a
-            href={`mailto:${ME.email}?subject=${encodeURIComponent(`Hi ${ME.name}`)}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#16161a] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[var(--ink-color)] whitespace-nowrap shrink-0 ink-focus"
-          >
-            Let&apos;s talk
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? 'Turn pen scratch sound off' : 'Turn pen scratch sound on'}
+              title={reducedMotion ? 'Sound disabled under reduced motion' : 'Pen scratch sound'}
+              disabled={reducedMotion}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ink-focus ${
+                soundOn
+                  ? 'border-[#14233C]/45 bg-[#14233C]/8 text-[#14233C]'
+                  : 'border-[#16161a]/18 bg-[#f6f2e9]/75 text-[#16161a]/75 hover:border-[#16161a]/40 hover:text-[#16161a]'
+              }`}
+            >
+              {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span>{soundOn ? 'Sound on' : 'Sound off'}</span>
+            </button>
+
+            <a
+              href={`mailto:${ME.email}?subject=${encodeURIComponent(`Hi ${ME.name}`)}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#16161a] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[var(--ink-color)] whitespace-nowrap shrink-0 ink-focus"
+            >
+              Let&apos;s talk
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </header>
 
@@ -1556,7 +1658,7 @@ export default function App() {
 
           {/* Bottom scroll/draw hint */}
           <p
-            className={`absolute bottom-7 left-1/2 -translate-x-1/2 px-4 text-center font-script text-lg sm:text-xl text-[#6c675d] whitespace-nowrap transition-opacity duration-500 ${
+            className={`absolute bottom-7 left-5 sm:left-1/2 sm:-translate-x-1/2 max-w-[calc(100vw-138px)] sm:max-w-none text-left sm:text-center font-script text-lg sm:text-xl leading-tight text-[#6c675d] sm:whitespace-nowrap transition-opacity duration-500 ${
               introStep >= 5 || reducedMotion ? 'opacity-100' : 'opacity-0'
             }`}
           >
@@ -1656,65 +1758,118 @@ export default function App() {
         </section>
 
         {/* ================= ABOUT ================= */}
-        <section id="about" className="mx-auto max-w-4xl px-6 py-28 sm:py-36">
-          <div
-            className={`text-xs font-medium tracking-[0.14em] text-[#6c675d] uppercase mb-3 transition-opacity duration-500 ${
-              aboutRevealed || reducedMotion ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            About Me
-          </div>
-
-          <WrittenHeading
-            id="about"
-            text={ME.aboutHeading}
-            as="h2"
-            registerChar={registerChar}
-            className="font-script text-[38px] sm:text-[52px] font-semibold leading-[1.08] max-w-2xl"
+        <section id="about" className="relative mx-auto max-w-4xl px-6 py-28 sm:py-36">
+          <MarginNote
+            text="still curious"
+            inkColor={currentInk.hex}
+            reducedMotion={reducedMotion}
+            tiltDeg={-6}
+            containerRef={aboutContentRef}
+            className="hidden xl:block absolute -left-44 top-60 w-36"
           />
+          <div ref={aboutContentRef} className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <div
+                className={`text-xs font-medium tracking-[0.14em] text-[#6c675d] uppercase mb-3 transition-opacity duration-500 ${
+                  aboutRevealed || reducedMotion ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                About Me
+              </div>
 
-          <div
-            className={`mt-8 max-w-2xl transition-all duration-500 ${
-              aboutRevealed || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-            }`}
-          >
-            <p className="text-[16px] sm:text-[18px] leading-[1.7] text-[#16161a]/85">
-              {ME.about}
-            </p>
+              <WrittenHeading
+                id="about"
+                text={ME.aboutHeading}
+                as="h2"
+                registerChar={registerChar}
+                className="font-script text-[38px] sm:text-[52px] font-semibold leading-[1.08] max-w-2xl"
+              />
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#6c675d]">
-              <span className="font-medium text-[#16161a]">{ME.role}</span>
-              <span aria-hidden="true">·</span>
-              <span>Founder, Arifa Cyber Corps</span>
+              <div
+                className={`mt-8 max-w-2xl transition-all duration-500 ${
+                  aboutRevealed || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+                }`}
+              >
+                <p className="text-[16px] sm:text-[18px] leading-[1.7] text-[#16161a]/85">
+                  {ME.about}
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#6c675d]">
+                  <span className="font-medium text-[#16161a]">{ME.role}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Founder, Arifa Cyber Corps</span>
+                </div>
+
+                {/* Clean skill list with subtle typographic separators & hairline outline tags */}
+                <div className="mt-8 flex flex-wrap gap-2.5" aria-label="Skills">
+                  {SKILLS.map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-full border border-[#16161a]/15 bg-[#f6f2e9]/70 px-3.5 py-1.5 text-xs font-medium text-[#16161a]/85"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {/* Clean skill list with subtle typographic separators & hairline outline tags */}
-            <div className="mt-8 flex flex-wrap gap-2.5" aria-label="Skills">
-              {SKILLS.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-full border border-[#16161a]/15 bg-[#f6f2e9]/70 px-3.5 py-1.5 text-xs font-medium text-[#16161a]/85"
-                >
-                  {skill}
-                </span>
-              ))}
+            {/* UV torch toggle + hidden UV-only writings (no hints under normal light) */}
+            <div className="lg:col-span-4 lg:pl-6 lg:pb-2 flex flex-col items-start gap-3">
+              <UvSecret
+                text="uryyb, unpxre. (13 is the key)"
+                uvActive={uvActive}
+                reducedMotion={reducedMotion}
+                tiltDeg={-3}
+              />
+
+              <button
+                type="button"
+                aria-pressed={uvActive}
+                onClick={() => setUvActive((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ink-focus ${
+                  uvActive
+                    ? 'border-[#6d28d9] bg-[#6d28d9] text-white'
+                    : 'border-[#16161a]/18 bg-[#f6f2e9]/85 text-[#16161a]/80 hover:border-[#6d28d9]/60 hover:text-[#6d28d9]'
+                }`}
+              >
+                <Flashlight className="h-3.5 w-3.5" />
+                {uvActive ? 'UV torch on (Esc)' : 'UV torch'}
+              </button>
             </div>
           </div>
+
+          <UvSecret
+            text="keep digging."
+            uvActive={uvActive}
+            reducedMotion={reducedMotion}
+            tiltDeg={5}
+            className="mt-8 pl-2 sm:pl-6 w-fit"
+          />
         </section>
 
         {/* ================= PROCESS ================= */}
-        <section id="process" className="mx-auto max-w-5xl px-6 py-28 sm:py-36">
+        <section id="process" className="relative mx-auto max-w-5xl px-6 py-28 sm:py-36">
           <div className="text-xs font-medium tracking-[0.14em] text-[#6c675d] uppercase mb-3">
             How I Build
           </div>
 
-          <WrittenHeading
-            id="process"
-            text="Explore, architect, build, evolve."
-            as="h2"
-            registerChar={registerChar}
-            className="font-script text-[38px] sm:text-[52px] font-semibold leading-[1.08] max-w-2xl"
-          />
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <WrittenHeading
+              id="process"
+              text="Explore, architect, build, evolve."
+              as="h2"
+              registerChar={registerChar}
+              className="font-script text-[38px] sm:text-[52px] font-semibold leading-[1.08] max-w-2xl"
+            />
+            <MarginNote
+              text="yes, I automated this too"
+              inkColor={currentInk.hex}
+              reducedMotion={reducedMotion}
+              tiltDeg={4}
+              className="hidden md:block shrink-0 pb-2 w-44 text-right"
+            />
+          </div>
 
           <div className="mt-20 space-y-24 sm:space-y-28">
             {STEPS.map((step, idx) => {
@@ -1767,21 +1922,45 @@ export default function App() {
               );
             })}
           </div>
+
+          <UvSecret
+            text="logs don't lie."
+            uvActive={uvActive}
+            reducedMotion={reducedMotion}
+            tiltDeg={-6}
+            className="hidden xl:block absolute -left-40 top-[44%] w-36"
+          />
+          <UvSecret
+            text="check the source."
+            uvActive={uvActive}
+            reducedMotion={reducedMotion}
+            tiltDeg={4}
+            className="mt-10 ml-auto w-fit pr-4"
+          />
         </section>
 
         {/* ================= WORK ================= */}
-        <section id="work" className="mx-auto max-w-6xl px-6 py-28 sm:py-36">
+        <section id="work" className="relative mx-auto max-w-6xl px-6 py-28 sm:py-36">
           <div className="text-xs font-medium tracking-[0.14em] text-[#6c675d] uppercase mb-3">
             Selected Work
           </div>
 
-          <WrittenHeading
-            id="work"
-            text="Things I've made."
-            as="h2"
-            registerChar={registerChar}
-            className="font-script text-[40px] sm:text-[54px] font-semibold leading-[1.08] inline-block"
-          />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <WrittenHeading
+              id="work"
+              text="Things I've made."
+              as="h2"
+              registerChar={registerChar}
+              className="font-script text-[40px] sm:text-[54px] font-semibold leading-[1.08] inline-block"
+            />
+            <MarginNote
+              text="go on, open one"
+              inkColor={currentInk.hex}
+              reducedMotion={reducedMotion}
+              tiltDeg={-4}
+              className="hidden sm:block shrink-0 pb-2"
+            />
+          </div>
 
           <div className="mt-16 grid grid-cols-1 gap-x-9 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {WORK.map((project, idx) => {
@@ -1818,10 +1997,19 @@ export default function App() {
                         setSelectedProject(project);
                       }
                     }}
-                    className="relative block aspect-[16/10] w-full overflow-hidden rounded-[2px] border border-[#16161a]/8 text-left cursor-pointer ink-focus"
+                    className="relative block aspect-[8/5] w-full overflow-hidden rounded-[2px] border border-[#16161a]/8 text-left cursor-pointer ink-focus"
                     aria-label={`Inspect ${project.name}`}
                   >
-                    <ProjectThumbnail projectId={project.id} interactive />
+                    {project.thumbnail ? (
+                      <img
+                        src={project.thumbnail}
+                        alt={project.thumbnailAlt ?? project.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ProjectThumbnail projectId={project.id} interactive />
+                    )}
                   </div>
 
                   {/* Caption beneath frame */}
@@ -1844,23 +2032,53 @@ export default function App() {
                       {project.line}
                     </p>
 
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-[#6c675d]">
-                      <a
-                        href={project.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[#16161a]/80 hover:text-[var(--ink-color)] transition-colors"
-                      >
-                        {project.linkLabel}
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6c675d]">
+                      <div className="flex items-center gap-3">
+                        <a
+                          href={project.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[#16161a]/80 hover:text-[var(--ink-color)] transition-colors"
+                        >
+                          {project.linkLabel}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            sketchTriggerRef.current = e.currentTarget;
+                            setSketchProjectId(project.id);
+                          }}
+                          className="font-script text-[16px] leading-none text-[#14233C] underline decoration-[#14233C]/35 underline-offset-2 hover:decoration-[#14233C] transition-colors cursor-pointer ink-focus"
+                        >
+                          how it works
+                        </button>
+                      </div>
                       <span>{project.demo ? 'DEMO' : 'LIVE'}</span>
                     </div>
                   </div>
                 </article>
               );
             })}
+            {/* Quiet UV-only easter egg inside the open 9th slot on desktop */}
+            <div className="hidden lg:flex items-center justify-center p-6">
+              <UvSecret
+                text="nothing to see here."
+                uvActive={uvActive}
+                reducedMotion={reducedMotion}
+                tiltDeg={-7}
+              />
+            </div>
           </div>
+
+          <UvSecret
+            text="built after midnight."
+            uvActive={uvActive}
+            reducedMotion={reducedMotion}
+            tiltDeg={3}
+            className="mt-10 mx-auto w-fit"
+          />
         </section>
 
         {/* ================= CONTACT ================= */}
@@ -1868,19 +2086,28 @@ export default function App() {
           id="contact"
           className="relative mx-auto flex max-w-4xl flex-col items-center px-6 py-32 sm:py-40 text-center"
         >
-          <div className="text-xs font-medium tracking-[0.14em] text-[#6c675d] uppercase mb-3">
-            Contact
-          </div>
-
-          <WrittenHeading
-            id="contact"
-            text="Let's build something resilient together."
-            as="h2"
-            registerChar={registerChar}
-            className="font-script text-[40px] sm:text-[56px] font-semibold leading-[1.08] max-w-xl"
+          <MarginNote
+            text="I reply. promise."
+            inkColor={currentInk.hex}
+            reducedMotion={reducedMotion}
+            tiltDeg={-5}
+            containerRef={contactContentRef}
+            className="hidden xl:block absolute -left-44 top-56 w-36 text-left"
           />
+          <div ref={contactContentRef} className="flex flex-col items-center">
+            <div className="text-xs font-medium tracking-[0.14em] text-[#6c675d] uppercase mb-3">
+              Contact
+            </div>
 
-          <div className="mt-20 sm:mt-24 flex flex-col items-center">
+            <WrittenHeading
+              id="contact"
+              text="Let's build something resilient together."
+              as="h2"
+              registerChar={registerChar}
+              className="font-script text-[40px] sm:text-[56px] font-semibold leading-[1.08] max-w-xl"
+            />
+
+            <div className="mt-20 sm:mt-24 flex flex-col items-center">
             <a
               ref={contactBtnRef}
               href={`mailto:${ME.email}?subject=${encodeURIComponent(`Hi ${ME.name}`)}`}
@@ -1942,8 +2169,27 @@ export default function App() {
                 {ME.blog}
               </a>
             </div>
+            </div>
           </div>
+
+          <UvSecret
+            text="0x14233C"
+            uvActive={uvActive}
+            reducedMotion={reducedMotion}
+            tiltDeg={6}
+            className="hidden xl:block absolute -right-36 top-60 w-32 text-right"
+          />
         </section>
+
+        {/* ================= GUESTBOOK (Phase 5) ================= */}
+        <Guestbook
+          inkColor={currentInk.hex}
+          inkName={currentInk.name}
+          reducedMotion={reducedMotion}
+          onLayoutChange={() => {
+            window.setTimeout(() => rebuildTimeline(), 80);
+          }}
+        />
       </main>
 
       {/* Pressed crimson wax seal (lands with tactile bounce once heart finishes) */}
@@ -2014,8 +2260,16 @@ export default function App() {
               </button>
             </div>
 
-            <div className="aspect-[16/10] w-full border-b border-[#16161a]/10 bg-white">
-              <ProjectThumbnail projectId={selectedProject.id} interactive />
+            <div className="aspect-[8/5] w-full border-b border-[#16161a]/10 bg-white overflow-hidden">
+              {selectedProject.thumbnail ? (
+                <img
+                  src={selectedProject.thumbnail}
+                  alt={selectedProject.thumbnailAlt ?? selectedProject.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <ProjectThumbnail projectId={selectedProject.id} interactive />
+              )}
             </div>
 
             <div className="p-5 sm:p-6">
@@ -2041,6 +2295,33 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Phase 1: Architecture Sketch Dialog */}
+      {sketchProjectId && PROJECT_DIAGRAMS[sketchProjectId] && (
+        <ArchitectureSketchDialog
+          diagram={PROJECT_DIAGRAMS[sketchProjectId]}
+          inkColor={currentInk.hex}
+          reducedMotion={reducedMotion}
+          onClose={() => {
+            setSketchProjectId(null);
+            window.setTimeout(() => sketchTriggerRef.current?.focus(), 0);
+          }}
+        />
+      )}
+      {/* Phase 3: UV violet torch beam following cursor or finger */}
+      {uvActive && !reducedMotion && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-[45] h-[188px] w-[188px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{
+            left: `${uvPos.x}px`,
+            top: `${uvPos.y}px`,
+            background:
+              'radial-gradient(circle, rgba(139,92,246,0.34) 0%, rgba(109,40,217,0.18) 46%, rgba(109,40,217,0) 72%)',
+            mixBlendMode: 'multiply',
+          }}
+        />
       )}
     </div>
   );
